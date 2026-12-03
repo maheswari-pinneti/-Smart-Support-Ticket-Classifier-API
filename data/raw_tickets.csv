@@ -1,0 +1,33 @@
+ticket_id,subject,description,priority,channel,category
+TKT-2001,  SSO Login FAILED!!  ,"Users cannot log in to VJ Cloud Portal after SAML cert update... getting 401 error ASAP!!",critical,email,Authentication
+TKT-2002,Payroll Export Error 500,"Monthly payroll CSV export failed for Engineering dept. Urgent fix needed before EOD!",HIGH,portal,Bug
+TKT-2003,Slow Invoice PDF Generation,"Generating invoice PDFs with >200 line items takes 45+ seconds. Please check performance.",medium,chat,Performance
+TKT-2004,Chart Tooltip Overlap on Mobile,"Bar chart tooltip overlaps legend on screens <480px. Minor UI issue.",low,portal,UI/UX
+TKT-2005,Webhook Rate Limiter Blocking Callbacks,"Valid payment provider webhooks are getting 429 throttled under 100 req/min!!",High,email,API Integration
+TKT-2006,Sales Rep Permissions Out of Sync,"New sales rep cannot view assigned leads in VJ Client CRM.",medium,chat,Permissions
+TKT-2007,PROD K8s Deployment DOWN!!,"Kubernetes staging & prod pods stuck in ImagePullBackOff! Site is down, please look ASAP.",critical,email,Cloud Deployment
+TKT-2008,Duplicate GST Line on Renewals,"Recurring annual subscription invoices show duplicate GST charges.",high,portal,Billing
+TKT-2009,Monday Email Report Not Triggered,"Scheduled 8 AM finance report email failed to send this morning.",medium,email,Bug
+TKT-2010,Leave Balance Negative Days,"Mid-quarter joiners see negative leave balances in VJ HRM Suite.",low,portal,
+TKT-2011,GraphQL Introspection Enabled in Prod,"Security scan flagged GraphQL introspection endpoint active in production.",high,,Security
+TKT-2012,Excel Import Skips Unicode Names,"Bulk contact upload silently drops rows with non-ASCII characters (e.g. Müller, José).",,portal,Bug
+TKT-2013,PostgreSQL Replica Lag Spike,"Read-replica lag spikes >30s during nightly backup window. Causing timeout issue.",high,email,Database
+TKT-2014,Date Picker Resets on Sort,"Custom date range resets to last 7 days when sorting table columns.",low,chat,UI/UX
+TKT-2015,Credit Note Webhook Missing Field,"Credit note JSON payload is missing original invoice_id field.",medium,portal,API Integration
+TKT-2016,Password Reset Link Expires Too Fast,"Reset token expires in 2 mins instead of 30 mins. Users are stuck!",,email,Authentication
+TKT-2017,Terraform State Lock Stuck,"CI/CD pipeline cancellation left Terraform state locked.",high,,Cloud Deployment
+TKT-2018,   ,   ,low,chat,General
+TKT-2019,OAuth2 Refresh Token 400 Error,"Mobile app refresh token endpoint returns 400 Bad Request!! Urgent!",critical,email,Authentication
+TKT-2020,XLSX Export Truncates Notes,"Notes column gets cut off at 255 chars without any warning message.",low,portal,Bug
+TKT-2021,Multi-Currency Tax Rounding,"Need support for EUR tax rounding rules for European enterprise accounts.",low,email,Billing
+TKT-2022,Worker Node OOMKilled Every 12h,"Container memory climbs steadily until OOMKilled. Service goes down briefly.",critical,chat,Performance
+TKT-2023,Unable to Revoke Old API Keys,"Admins get permission error when revoking contractor API keys.",high,portal,Permissions
+TKT-2024,Outlook Calendar Sync Issue,"Calendar sync stops updating meetings after DST transition.",medium,email,API Integration
+TKT-2025,CORS Preflight Fails on Staging,"OPTIONS requests fail for custom X-Tenant-ID header on staging gateway.",medium,chat,Cloud Deployment
+TKT-2026,SQL Builder Hyphen Alias Error,"Query builder throws syntax error if column alias has a hyphen (-).",low,portal,Database
+TKT-2027,Auto-Debit Sends Duplicate Reminders,"Retry job sends 3 payment reminder emails on the same day!",medium,email,Bug
+TKT-2028,SSL Auto-Renewal Failed!!,"SSL cert renewal failed for support.clientcorp.in — expires in 24h, URGENT!",critical,,Cloud Deployment
+TKT-2029,Onboarding PDF Upload Rejected,"Valid 3MB PDF attachments are rejected by the 2MB limit.",low,chat,UI/UX
+TKT-2030,DB Connection Pool Exhausted,"Connection pool hits max limit during 9:00-9:30 AM login spike. Urgent!",critical,email,Database
+TKT-2031,,,medium,portal,Bug
+TKT-2032,  VPN Access Request  ,,medium,chat,Access
