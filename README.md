@@ -8,7 +8,8 @@ This repository contains the **Day 1** backend foundation built with FastAPI, pa
 - **Python 3**
 - **FastAPI** — Web framework and automatic OpenAPI/Swagger documentation
 - **Uvicorn** — ASGI server
-- **pandas** — CSV dataset loading and querying
+- **pandas** — CSV dataset loading, cleaning, and feature engineering
+- **NumPy** — Derived feature computation
 - **Pydantic** — Request/response schema validation
 
 ## Project Structure
@@ -17,14 +18,18 @@ This repository contains the **Day 1** backend foundation built with FastAPI, pa
 .
 ├── app/
 │   ├── __init__.py
-│   └── main.py          # FastAPI app, Pydantic models, and API endpoints
+│   └── main.py                # Day 1 FastAPI app, Pydantic models, and endpoints
 ├── data/
-│   └── tickets.csv      # 30 sample customer support tickets
+│   ├── tickets.csv            # Day 1 sample support tickets (30 rows)
+│   ├── raw_tickets.csv        # Day 2 raw noisy support tickets (32 rows)
+│   └── processed_tickets.csv  # Day 2 cleaned & feature-engineered tickets (30 rows)
 ├── models/
-│   └── __init__.py      # Reserved for Day 2+ ML models
+│   └── __init__.py            # Reserved for ML models
 ├── utils/
-│   └── __init__.py      # Reserved for Day 2+ preprocessing helpers
-├── requirements.txt     # Python dependencies
+│   └── __init__.py            # Reserved for shared helpers
+├── app.py                     # Day 2 FastAPI app with GET /tickets/preview
+├── preprocess.py              # Day 2 data ingestion & preprocessing pipeline
+├── requirements.txt           # Python dependencies
 └── README.md
 ```
 
@@ -141,3 +146,61 @@ Built the Day 1 backend foundation for **VJ Assist AI API** (Vijay Software Solu
   - `GET /docs` → `200 OK`
 - **Browser / Swagger UI verification:**
   - Started the Uvicorn server on `http://127.0.0.1:8000` and verified the live Swagger UI (`VJ Assist AI API 0.1.0`, `/openapi.json`, and all `/`, `/health`, `/tickets`, and `/tickets/{ticket_id}` routes) in Chrome.
+
+---
+
+# Day 2: Build Data Ingestion and Ticket Preprocessing Pipeline
+
+## Solution Overview
+
+Extended the **VJ Assist AI** backend with a modular data ingestion, cleaning, and feature-engineering pipeline plus a FastAPI preview endpoint:
+
+- **`data/raw_tickets.csv`** — 32 realistic IT support tickets (`TKT-2001` to `TKT-2032`) across `email`, `portal`, and `chat` channels, including noisy text, mixed casing, special characters, missing `priority`/`channel`/`category` values, and 2 empty-text rows.
+- **`preprocess.py`** — Modular preprocessing module:
+  - `load_raw_tickets()` — Loads CSV with `pandas` and validates required columns (`ticket_id`, `subject`, `description`, `priority`, `channel`, `category`).
+  - `handle_missing_values()` — Drops rows where both `subject` and `description` are empty, and fills missing/invalid `priority` (`medium`), `channel` (`portal`), and `category` (`general`).
+  - `clean_text()` & `add_derived_features()` — Lowercases, strips symbols and extra spaces, creates `model_text` (`subject` + `description`), and computes `text_length`, `word_count`, and `has_urgent_words` (matching `urgent`, `asap`, `down`, `error`, `failed`, `issue`).
+  - `preprocess_tickets()` — Saves the cleaned dataset to `data/processed_tickets.csv` and prints a before/after row summary.
+- **`data/processed_tickets.csv`** — 30 ML-ready ticket records (2 empty-text rows dropped, 13 flagged with `has_urgent_words=True`).
+- **`app.py`** — FastAPI application with top-of-file run instructions and `GET /tickets/preview` returning the first 10 cleaned ticket records as JSON.
+
+## How to Run It
+
+1. **Install dependencies** (if not already installed):
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. **Run the preprocessing pipeline** to generate `data/processed_tickets.csv`:
+   ```bash
+   python preprocess.py
+   ```
+3. **Start the Day 2 FastAPI server**:
+   ```bash
+   python app.py
+   ```
+4. **Preview cleaned tickets**:
+   - `http://127.0.0.1:8000/tickets/preview`
+   - `http://127.0.0.1:8000/docs`
+
+### Example `GET /tickets/preview` Record
+
+```json
+{
+  "ticket_id": "TKT-2001",
+  "subject": "sso login failed",
+  "description": "users cannot log in to vj cloud portal after saml cert update getting 401 error asap",
+  "priority": "critical",
+  "channel": "email",
+  "category": "authentication",
+  "model_text": "sso login failed users cannot log in to vj cloud portal after saml cert update getting 401 error asap",
+  "text_length": 101,
+  "word_count": 19,
+  "has_urgent_words": true
+}
+```
+
+## How It Was Tested
+
+- **Preprocessing pipeline (`python preprocess.py`):** Processed 32 raw rows -> dropped 2 empty-text rows -> saved 30 cleaned rows (13 urgent) to `data/processed_tickets.csv`.
+- **Required-column validation:** Confirmed `load_raw_tickets()` raises `ValueError: Missing required CSV columns: subject` when a required column is missing.
+- **API endpoint (`GET /tickets/preview`):** Verified `200 OK` with 10 cleaned JSON records via both `FastAPI TestClient` and the live server on `http://127.0.0.1:8000/tickets/preview`.
