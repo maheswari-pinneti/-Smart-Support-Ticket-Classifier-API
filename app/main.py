@@ -10,6 +10,8 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from app.predict_router import router as predict_router
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / "data" / "tickets.csv"
 
@@ -67,8 +69,9 @@ app = FastAPI(
         "Internal AI-powered customer support ticket triage API for "
         "Vijay Software Solutions Pvt Ltd."
     ),
-    version="0.1.0",
+    version="0.3.0",
 )
+app.include_router(predict_router)
 
 
 @app.get("/", tags=["Root"])

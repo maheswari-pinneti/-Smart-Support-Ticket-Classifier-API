@@ -204,3 +204,51 @@ Extended the **VJ Assist AI** backend with a modular data ingestion, cleaning, a
 - **Preprocessing pipeline (`python preprocess.py`):** Processed 32 raw rows -> dropped 2 empty-text rows -> saved 30 cleaned rows (13 urgent) to `data/processed_tickets.csv`.
 - **Required-column validation:** Confirmed `load_raw_tickets()` raises `ValueError: Missing required CSV columns: subject` when a required column is missing.
 - **API endpoint (`GET /tickets/preview`):** Verified `200 OK` with 10 cleaned JSON records via both `FastAPI TestClient` and the live server on `http://127.0.0.1:8000/tickets/preview`.
+
+---
+
+# Day 3: Baseline ML Training and Prediction API
+
+## Solution Overview
+
+Extended **VJ Assist AI** with a reproducible baseline machine learning training pipeline, persisted model artifacts, a modular inference module, and a `POST /predict` FastAPI endpoint:
+
+- **`train_model.py`** — Loads `data/processed_tickets.csv`, validates text and `category` columns, splits into reproducible train/test sets (`random_state=42`, `test_size=0.25`), vectorizes text using `TfidfVectorizer`, trains a `MultinomialNB` baseline classifier, prints test accuracy and a `classification_report`, and saves artifacts to `artifacts/`.
+- **`artifacts/trained_model.pkl` & `artifacts/vectorizer.pkl`** — Persisted classifier and TF-IDF vectorizer saved via `joblib`.
+- **`model/predict.py`** — Modular inference module that loads and caches the saved artifacts once and exposes `predict_ticket_category(text)` returning `category`, `confidence`, `scores`, and `cleaned_text`. Raises `ValueError` for blank/punctuation-only text and `ModelArtifactsNotFoundError` when artifacts are missing.
+- **`app/predict_router.py` (mounted in both `app.py` and `app/main.py`)** — Exposes `POST /predict` with Pydantic request/response validation (`PredictRequest`, `PredictResponse`) and graceful error handling:
+  - `400 Bad Request` for empty/blank/punctuation-only ticket text
+  - `422 Unprocessable Entity` for missing `text` field or malformed JSON
+  - `503 Service Unavailable` when model artifacts are missing
+- **`sample_requests.json` & `test_predict.py`** — Sample ticket payloads and automated `pytest` + CLI demo script.
+
+## How to Run It
+
+1. **Install dependencies** (if not already installed):
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. **Train the baseline model** and generate `artifacts/trained_model.pkl` and `artifacts/vectorizer.pkl`:
+   ```bash
+   python train_model.py
+   ```
+3. **Start the FastAPI server**:
+   ```bash
+   python app.py
+   ```
+   *(Or run `python -m uvicorn app.main:app --reload` for the Day 1+3 entrypoint.)*
+4. **Test `POST /predict` with `curl`** (PowerShell / Bash):
+   ```bash
+   curl -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d "{\"text\": \"Production Kubernetes pods stuck in ImagePullBackOff\"}"
+   ```
+5. **Run the automated test suite or demo script**:
+   ```bash
+   python -m pytest test_predict.py -v
+   python test_predict.py
+   ```
+
+## How It Was Tested
+
+- **Model Training (`python train_model.py`):** Trained on 30 preprocessed tickets (22 train / 8 test), printed accuracy and classification report, and created `artifacts/trained_model.pkl` and `artifacts/vectorizer.pkl`.
+- **Automated Tests (`python -m pytest test_predict.py -v`):** All 4 tests passed (`test_predict_valid_sample_tickets`, `test_predict_empty_text_returns_400`, `test_predict_missing_field_and_malformed_json`, `test_predict_missing_model_artifacts_returns_503`).
+- **Live Server & Sample Demo (`python test_predict.py` / `python app.py`):** Verified `POST /predict` returns `200 OK` with predicted `category`, `confidence`, `scores`, and `cleaned_text`.
