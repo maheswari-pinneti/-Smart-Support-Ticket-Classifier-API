@@ -16,7 +16,7 @@
     "text": "Monthly payroll CSV export throws 500 internal server error for engineering team."
   },
   {
-    "label": "Database / Performance",
-    "text": "PostgreSQL read replica lag spikes to 30s during nightly backup causing query timeouts."
+    "label": "Vague / Low Confidence",
+    "text": "Need help with something please check."
   }
 ]

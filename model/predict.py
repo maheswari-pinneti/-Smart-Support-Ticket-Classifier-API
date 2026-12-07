@@ -17,6 +17,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 MODEL_PATH = ARTIFACTS_DIR / "trained_model.pkl"
 VECTORIZER_PATH = ARTIFACTS_DIR / "vectorizer.pkl"
+DEFAULT_CONFIDENCE_THRESHOLD = 0.60
 
 _CACHED_MODEL: Any | None = None
 _CACHED_VECTORIZER: Any | None = None
@@ -72,6 +73,7 @@ def predict_ticket_category(
     text: str,
     model_path: Path | str = MODEL_PATH,
     vectorizer_path: Path | str = VECTORIZER_PATH,
+    confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
 ) -> dict[str, Any]:
     """Predict the support ticket category and class probabilities for raw text."""
     if not isinstance(text, str):
@@ -107,9 +109,14 @@ def predict_ticket_category(
         }
         confidence = round(float(max(probabilities)), 4)
 
+    manual_review = confidence is None or confidence < confidence_threshold
+
     return {
+        "predicted_label": predicted_label,
         "category": predicted_label,
         "confidence": confidence,
+        "manual_review": manual_review,
+        "confidence_threshold": round(float(confidence_threshold), 4),
         "scores": scores,
         "cleaned_text": cleaned,
     }

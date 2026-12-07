@@ -21,10 +21,13 @@ class PredictRequest(BaseModel):
 
 
 class PredictResponse(BaseModel):
-    """Prediction response containing predicted category and class probabilities."""
+    """Prediction response with predicted label, confidence, and manual review flag."""
 
+    predicted_label: str
     category: str
     confidence: float | None = None
+    manual_review: bool
+    confidence_threshold: float = 0.60
     scores: dict[str, float] = Field(default_factory=dict)
     cleaned_text: str
 

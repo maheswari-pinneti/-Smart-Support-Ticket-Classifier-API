@@ -252,3 +252,41 @@ Extended **VJ Assist AI** with a reproducible baseline machine learning training
 - **Model Training (`python train_model.py`):** Trained on 30 preprocessed tickets (22 train / 8 test), printed accuracy and classification report, and created `artifacts/trained_model.pkl` and `artifacts/vectorizer.pkl`.
 - **Automated Tests (`python -m pytest test_predict.py -v`):** All 4 tests passed (`test_predict_valid_sample_tickets`, `test_predict_empty_text_returns_400`, `test_predict_missing_field_and_malformed_json`, `test_predict_missing_model_artifacts_returns_503`).
 - **Live Server & Sample Demo (`python test_predict.py` / `python app.py`):** Verified `POST /predict` returns `200 OK` with predicted `category`, `confidence`, `scores`, and `cleaned_text`.
+
+---
+
+# Day 4: Model Evaluation, Experiment Tracking, and Confidence-Aware Predictions
+
+## Solution Overview
+
+Extended the **VJ Assist AI** classifier with formal evaluation, local experiment tracking, run comparison, and confidence-aware `manual_review` flagging:
+
+- **`evaluation.py`** — Computes `accuracy`, `macro_precision`, `macro_recall`, `macro_f1`, per-class precision/recall/F1/support, and confusion matrix data, with helpers to save `reports/metrics_latest.json` and `reports/confusion_matrix.json`.
+- **`train_model.py`** — Supports configurable baseline models (`--model multinomial_nb` or `--model logistic_regression`), `--threshold` (default `0.60`), and `--notes`. Automatically runs `evaluation.py` after training, updates `reports/metrics_latest.json` and `reports/confusion_matrix.json`, and appends each run to `reports/experiments.json`.
+- **`compare_runs.py`** — Reads `reports/experiments.json`, sorts runs by `macro_f1` descending, and prints a comparison table identifying the best model run.
+- **`model/predict.py` & `app/predict_router.py`** — Updated `POST /predict` to return `predicted_label`, `category`, `confidence`, `manual_review` (`true` when `confidence < 0.60`), `confidence_threshold`, `scores`, and `cleaned_text`.
+
+## How to Run It
+
+1. **Train and evaluate models** (each run logs to `reports/experiments.json`):
+   ```bash
+   python train_model.py --model multinomial_nb --notes "MultinomialNB baseline run"
+   python train_model.py --model logistic_regression --notes "LogisticRegression comparison run"
+   ```
+2. **Compare logged experiments** by macro F1-score:
+   ```bash
+   python compare_runs.py
+   ```
+3. **Start the FastAPI server**:
+   ```bash
+   python app.py
+   ```
+4. **Call `POST /predict`** (example with a vague ticket triggering `manual_review: true`):
+   ```bash
+   curl -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d "{\"text\": \"Need help with something please check.\"}"
+   ```
+5. **Run the automated test suite**:
+   ```bash
+   python -m pytest test_predict.py -v
+   python test_predict.py
+   ```
