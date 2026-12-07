@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -89,22 +90,13 @@ def test_predict_missing_field_and_malformed_json() -> None:
 
 
 def test_predict_missing_model_artifacts_returns_503(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify missing model artifacts are handled gracefully with HTTP 503."""
     predict_module.clear_artifact_cache()
     monkeypatch.setattr(predict_module, "MODEL_PATH", tmp_path / "missing_model.pkl")
     monkeypatch.setattr(
         predict_module, "VECTORIZER_PATH", tmp_path / "missing_vectorizer.pkl"
-    )
-    monkeypatch.setattr(
-        predict_module.predict_ticket_category,
-        "__defaults__",
-        (
-            tmp_path / "missing_model.pkl",
-            tmp_path / "missing_vectorizer.pkl",
-            predict_module.DEFAULT_CONFIDENCE_THRESHOLD,
-        ),
     )
 
     try:

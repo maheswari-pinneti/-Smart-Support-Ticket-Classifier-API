@@ -6,14 +6,17 @@ in memory, and exposes ``predict_ticket_category(text)`` for API or script use.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
 import joblib
 
-from preprocess import clean_text
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from preprocess import clean_text
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 MODEL_PATH = ARTIFACTS_DIR / "trained_model.pkl"
 VECTORIZER_PATH = ARTIFACTS_DIR / "vectorizer.pkl"
@@ -35,8 +38,8 @@ def clear_artifact_cache() -> None:
 
 
 def load_artifacts(
-    model_path: Path | str = MODEL_PATH,
-    vectorizer_path: Path | str = VECTORIZER_PATH,
+    model_path: Path | str | None = None,
+    vectorizer_path: Path | str | None = None,
     force_reload: bool = False,
 ) -> tuple[Any, Any]:
     """Load and cache the trained classifier and TF-IDF vectorizer."""
@@ -45,8 +48,8 @@ def load_artifacts(
     if not force_reload and _CACHED_MODEL is not None and _CACHED_VECTORIZER is not None:
         return _CACHED_MODEL, _CACHED_VECTORIZER
 
-    m_path = Path(model_path)
-    v_path = Path(vectorizer_path)
+    m_path = Path(MODEL_PATH if model_path is None else model_path)
+    v_path = Path(VECTORIZER_PATH if vectorizer_path is None else vectorizer_path)
 
     missing = [str(p) for p in (m_path, v_path) if not p.exists()]
     if missing:
@@ -71,8 +74,8 @@ def load_artifacts(
 
 def predict_ticket_category(
     text: str,
-    model_path: Path | str = MODEL_PATH,
-    vectorizer_path: Path | str = VECTORIZER_PATH,
+    model_path: Path | str | None = None,
+    vectorizer_path: Path | str | None = None,
     confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
 ) -> dict[str, Any]:
     """Predict the support ticket category and class probabilities for raw text."""
