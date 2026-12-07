@@ -290,3 +290,53 @@ Extended the **VJ Assist AI** classifier with formal evaluation, local experimen
    python -m pytest test_predict.py -v
    python test_predict.py
    ```
+
+### Sample API Request & Response Examples
+
+**Request (`POST /predict` — Technical Ticket):**
+```json
+{
+  "text": "Production Kubernetes pods stuck in ImagePullBackOff after latest deployment."
+}
+```
+
+**Response (`200 OK`):**
+```json
+{
+  "predicted_label": "cloud deployment",
+  "category": "cloud deployment",
+  "confidence": 0.1965,
+  "manual_review": true,
+  "confidence_threshold": 0.6,
+  "scores": {
+    "cloud deployment": 0.1965,
+    "bug": 0.1614,
+    "api integration": 0.1237
+  },
+  "cleaned_text": "production kubernetes pods stuck in imagepullbackoff after latest deployment"
+}
+```
+
+**Request (`POST /predict` — Vague Ticket):**
+```json
+{
+  "text": "Need help with something please check."
+}
+```
+
+**Response (`200 OK` — Low Confidence Flagged for Manual Review):**
+```json
+{
+  "predicted_label": "bug",
+  "category": "bug",
+  "confidence": 0.1741,
+  "manual_review": true,
+  "confidence_threshold": 0.6,
+  "scores": {
+    "bug": 0.1741,
+    "api integration": 0.1319,
+    "cloud deployment": 0.1315
+  },
+  "cleaned_text": "need help with something please check"
+}
+```

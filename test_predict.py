@@ -57,6 +57,16 @@ def test_predict_vague_ticket_triggers_manual_review() -> None:
     assert body["manual_review"] is True
 
 
+def test_predict_above_threshold_sets_manual_review_false() -> None:
+    """Verify manual_review is False when confidence meets or exceeds the threshold."""
+    result = predict_module.predict_ticket_category(
+        "Monthly payroll CSV export throws 500 internal server error.",
+        confidence_threshold=0.10,
+    )
+    assert result["confidence"] >= 0.10
+    assert result["manual_review"] is False
+
+
 def test_predict_empty_text_returns_400() -> None:
     """Verify blank or punctuation-only ticket text returns HTTP 400."""
     for bad_text in ("", "   ", "!!! ???"):

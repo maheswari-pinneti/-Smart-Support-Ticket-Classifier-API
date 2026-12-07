@@ -15,6 +15,7 @@ from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent
 EXPERIMENTS_LOG_PATH = BASE_DIR / "reports" / "experiments.json"
+BEST_RUN_PATH = BASE_DIR / "reports" / "best_run.json"
 
 
 def load_experiments(experiments_path: Path | str = EXPERIMENTS_LOG_PATH) -> list[dict[str, Any]]:
@@ -47,6 +48,7 @@ def rank_runs_by_macro_f1(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def compare_experiments(
     experiments_path: Path | str = EXPERIMENTS_LOG_PATH,
+    best_run_output_path: Path | str | None = BEST_RUN_PATH,
 ) -> dict[str, Any]:
     """Load, rank, and print experiment runs; return the best run summary."""
     runs = load_experiments(experiments_path)
@@ -78,6 +80,12 @@ def compare_experiments(
     print(f"  Algorithm : {best.get('algorithm')}")
     print(f"  Macro F1  : {float(best_metrics.get('macro_f1', 0.0)):.4f}")
     print(f"  Accuracy  : {float(best_metrics.get('accuracy', 0.0)):.4f}")
+
+    if best_run_output_path is not None:
+        out_path = Path(best_run_output_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(best, indent=2), encoding="utf-8")
+        print(f"\nSaved best run summary   : {out_path}")
 
     return best
 
