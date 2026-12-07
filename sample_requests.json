@@ -1,0 +1,22 @@
+[
+  {
+    "label": "Authentication / SSO",
+    "text": "SSO login failed after SAML certificate update, users getting 401 unauthorized error."
+  },
+  {
+    "label": "Billing / Invoice",
+    "text": "Duplicate GST charge appears on recurring annual subscription renewal invoice."
+  },
+  {
+    "label": "Cloud Deployment",
+    "text": "Production Kubernetes pods stuck in ImagePullBackOff after latest deployment."
+  },
+  {
+    "label": "Bug / Export",
+    "text": "Monthly payroll CSV export throws 500 internal server error for engineering team."
+  },
+  {
+    "label": "Vague / Low Confidence",
+    "text": "Need help with something please check."
+  }
+]

@@ -27,18 +27,21 @@ import pandas as pd
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
+from app.predict_router import router as predict_router
+
 BASE_DIR = Path(__file__).resolve().parent
 PROCESSED_DATA_PATH = BASE_DIR / "data" / "processed_tickets.csv"
 PREVIEW_LIMIT = 10
 
 app = FastAPI(
-    title="VJ Assist AI - Day 2 Preprocessing API",
+    title="VJ Assist AI - Day 3 Ticket Classifier API",
     description=(
-        "Preview cleaned and feature-engineered support ticket records "
+        "Preprocess support tickets and predict ticket categories "
         "for Vijay Software Solutions Pvt Ltd."
     ),
-    version="0.2.0",
+    version="0.3.0",
 )
+app.include_router(predict_router)
 
 
 def load_processed_tickets(
@@ -74,8 +77,9 @@ def load_processed_tickets(
 def read_root() -> dict[str, str]:
     """Return service overview and available endpoints."""
     return {
-        "service": "VJ Assist AI - Day 2 Preprocessing API",
+        "service": "VJ Assist AI - Day 3 Ticket Classifier API",
         "preview_endpoint": "/tickets/preview",
+        "predict_endpoint": "/predict",
         "docs": "/docs",
     }
 

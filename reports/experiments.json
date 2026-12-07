@@ -1,0 +1,56 @@
+[
+  {
+    "run_id": "run-20261207-081111-491",
+    "timestamp": "2026-12-07T08:11:11.491717+00:00",
+    "algorithm": "MultinomialNB(alpha=0.5)",
+    "model_key": "multinomial_nb",
+    "dataset_size": 30,
+    "train_size": 22,
+    "validation_size": 8,
+    "preprocessing_summary": "lowercase + alphanumeric clean_text + TfidfVectorizer(ngram_range=(1, 2), stop_words='english', max_features=2000)",
+    "threshold": 0.6,
+    "metrics": {
+      "accuracy": 0.25,
+      "macro_precision": 0.1111,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.1587
+    },
+    "notes": "MultinomialNB baseline run"
+  },
+  {
+    "run_id": "run-20261207-081117-752",
+    "timestamp": "2026-12-07T08:11:17.752293+00:00",
+    "algorithm": "LogisticRegression(max_iter=1000, random_state=42)",
+    "model_key": "logistic_regression",
+    "dataset_size": 30,
+    "train_size": 22,
+    "validation_size": 8,
+    "preprocessing_summary": "lowercase + alphanumeric clean_text + TfidfVectorizer(ngram_range=(1, 2), stop_words='english', max_features=2000)",
+    "threshold": 0.6,
+    "metrics": {
+      "accuracy": 0.125,
+      "macro_precision": 0.0208,
+      "macro_recall": 0.1667,
+      "macro_f1": 0.037
+    },
+    "notes": "LogisticRegression comparison run"
+  },
+  {
+    "run_id": "run-20261207-081351-346",
+    "timestamp": "2026-12-07T08:13:51.346690+00:00",
+    "algorithm": "MultinomialNB(alpha=0.5)",
+    "model_key": "multinomial_nb",
+    "dataset_size": 30,
+    "train_size": 22,
+    "validation_size": 8,
+    "preprocessing_summary": "lowercase + alphanumeric clean_text + TfidfVectorizer(ngram_range=(1, 2), stop_words='english', max_features=2000)",
+    "threshold": 0.6,
+    "metrics": {
+      "accuracy": 0.25,
+      "macro_precision": 0.1111,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.1587
+    },
+    "notes": "MultinomialNB active best model"
+  }
+]
