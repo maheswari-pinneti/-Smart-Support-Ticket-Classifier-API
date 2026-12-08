@@ -5,9 +5,20 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from model.predict import ModelArtifactsNotFoundError, predict_ticket_category
+from model.predict import (
+    REVIEW_THRESHOLD,
+    ModelArtifactsNotFoundError,
+    predict_ticket_category,
+)
 
 router = APIRouter(tags=["Prediction"])
+
+
+class FeatureContribution(BaseModel):
+    """Single token/feature contribution toward the predicted class."""
+
+    token: str
+    importance: float
 
 
 class PredictRequest(BaseModel):
@@ -21,13 +32,18 @@ class PredictRequest(BaseModel):
 
 
 class PredictResponse(BaseModel):
-    """Prediction response with predicted label, confidence, and manual review flag."""
+    """Explainable prediction response with confidence, review flag, and top features."""
 
+    prediction: str
     predicted_label: str
     category: str
     confidence: float | None = None
+    review_required: bool
     manual_review: bool
-    confidence_threshold: float = 0.60
+    review_threshold: float = REVIEW_THRESHOLD
+    confidence_threshold: float = REVIEW_THRESHOLD
+    top_features: list[FeatureContribution] = Field(default_factory=list)
+    explanation: str
     scores: dict[str, float] = Field(default_factory=dict)
     cleaned_text: str
 

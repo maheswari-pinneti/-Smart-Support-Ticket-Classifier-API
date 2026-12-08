@@ -28,6 +28,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 
 from app.predict_router import router as predict_router
+from app.review_router import router as review_router
 
 BASE_DIR = Path(__file__).resolve().parent
 PROCESSED_DATA_PATH = BASE_DIR / "data" / "processed_tickets.csv"
@@ -42,6 +43,7 @@ app = FastAPI(
     version="0.3.0",
 )
 app.include_router(predict_router)
+app.include_router(review_router)
 
 
 def load_processed_tickets(

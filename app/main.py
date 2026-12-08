@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app.predict_router import router as predict_router
+from app.review_router import router as review_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / "data" / "tickets.csv"
@@ -72,6 +73,7 @@ app = FastAPI(
     version="0.3.0",
 )
 app.include_router(predict_router)
+app.include_router(review_router)
 
 
 @app.get("/", tags=["Root"])
