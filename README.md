@@ -340,3 +340,58 @@ Extended the **VJ Assist AI** classifier with formal evaluation, local experimen
   "cleaned_text": "need help with something please check"
 }
 ```
+
+---
+
+# Day 5: Explainable Inference, Error Analysis Dashboard & Feedback Logging
+
+## Solution Overview
+
+Extended **VJ Assist AI** from a prediction API into a reviewer-assisted system:
+
+- **Explainable Inference (`model/predict.py`, `app/predict_router.py`):**
+  - Added `get_prediction_explanation(text)` and `_extract_top_features(...)` to extract up to 5 top contributing TF-IDF tokens and importance scores for the predicted class.
+  - Added `REVIEW_THRESHOLD = 0.60` and updated `POST /predict` to return `prediction`, `predicted_label`, `confidence`, `review_required`, `top_features`, and a human-readable `explanation` string.
+- **Feedback Logging (`utils/feedback.py`, `app/review_router.py`):**
+  - Added `POST /feedback` accepting `ticket_text`, `predicted_label`, `confidence`, optional `corrected_label`, and optional `reviewer_notes`.
+  - Appends structured records with UTC timestamps to `data/feedback_log.csv`.
+- **Validation Error Analysis & HTML Dashboard (`utils/analysis.py`, `app/review_router.py`):**
+  - Added `run_validation_analysis()` to evaluate the saved model on the deterministic validation split, computing overall accuracy, per-class accuracy/precision/recall/F1, top confusion pairs, low-confidence cases (`< REVIEW_THRESHOLD`), and sample misclassifications.
+  - Exposed `GET /analysis/summary` (JSON) and `GET /dashboard` (Jinja2-free HTML dashboard including recent feedback records).
+
+## Running & Testing Day 5
+
+1. **Start the FastAPI server**:
+   ```bash
+   python -m uvicorn app.main:app --reload
+   ```
+2. **Open in browser**:
+   - Swagger UI: `http://127.0.0.1:8000/docs`
+   - Error Analysis Dashboard: `http://127.0.0.1:8000/dashboard`
+   - Validation Summary JSON: `http://127.0.0.1:8000/analysis/summary`
+3. **Run automated tests**:
+   ```bash
+   pytest test_predict.py test_day5.py -v
+   ```
+
+## Sample Requests
+
+**`POST /predict`**
+```json
+{
+  "text": "SSO login failed after SAML certificate update, users getting 401 unauthorized error."
+}
+```
+
+**`POST /feedback`**
+```json
+{
+  "ticket_text": "SSO login failed after SAML certificate update, users getting 401 unauthorized error.",
+  "predicted_label": "bug",
+  "confidence": 0.1584,
+  "corrected_label": "authentication",
+  "reviewer_notes": "Confirmed SSO certificate issue"
+}
+```
+
+Feedback records are stored locally at `data/feedback_log.csv`.

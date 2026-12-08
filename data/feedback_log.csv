@@ -1,0 +1,4 @@
+timestamp,ticket_text,predicted_label,confidence,corrected_label,reviewer_notes
+2026-12-08T09:13:47.790236+00:00,"SSO login failed after SAML certificate update, users getting 401 unauthorized error.",bug,0.1584,authentication,Confirmed SSO certificate issue
+2026-12-08T09:13:47.800582+00:00,Duplicate GST charge appears on recurring annual subscription renewal invoice.,billing,0.2188,,Looks accurate
+2026-12-08T09:13:47.812290+00:00,help please,bug,0.1818,general_inquiry,"Too vague, needs follow-up"
