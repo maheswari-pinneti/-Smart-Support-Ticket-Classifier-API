@@ -10,6 +10,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from app.models_router import router as models_router
 from app.predict_router import router as predict_router
 from app.review_router import router as review_router
 
@@ -74,6 +75,7 @@ app = FastAPI(
 )
 app.include_router(predict_router)
 app.include_router(review_router)
+app.include_router(models_router)
 
 
 @app.get("/", tags=["Root"])

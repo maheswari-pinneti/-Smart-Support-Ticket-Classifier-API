@@ -1,0 +1,58 @@
+{
+  "report_id": "retrain-20261209_090343_592",
+  "generated_at": "2026-12-09T09:03:43.592688+00:00",
+  "new_version_id": "v2",
+  "previous_active_version": "v1",
+  "active_version_after_retraining": "v1",
+  "auto_activated": false,
+  "algorithm": "MultinomialNB(alpha=0.5)",
+  "dataset_version": "processed_tickets+approved_v2",
+  "base_dataset_rows": 30,
+  "approved_samples_used": 1,
+  "approved_ticket_ids": [
+    "RQ-C66CF16A"
+  ],
+  "merged_dataset_rows": 31,
+  "train_rows": 23,
+  "holdout_rows": 8,
+  "artifact_path": "models/ticket_model_v2.joblib",
+  "old_model_metrics": {
+    "accuracy": 0.375,
+    "macro_precision": 0.2429,
+    "macro_recall": 0.4286,
+    "macro_f1": 0.2857,
+    "mean_confidence": 0.1875
+  },
+  "new_model_metrics": {
+    "accuracy": 0.25,
+    "macro_precision": 0.0952,
+    "macro_recall": 0.2857,
+    "macro_f1": 0.1361,
+    "mean_confidence": 0.1798
+  },
+  "metric_deltas": {
+    "accuracy": -0.125,
+    "macro_precision": -0.1477,
+    "macro_recall": -0.1429,
+    "macro_f1": -0.1496
+  },
+  "report_path": "reports/retraining_report_20261209_090343_592.json",
+  "registry_entry": {
+    "version_id": "v2",
+    "training_time": "2026-12-09T09:03:43.592688+00:00",
+    "dataset_version": "processed_tickets+approved_v2",
+    "dataset_rows": 31,
+    "approved_feedback_used": 1,
+    "algorithm": "MultinomialNB(alpha=0.5)",
+    "metrics_summary": {
+      "accuracy": 0.25,
+      "macro_precision": 0.0952,
+      "macro_recall": 0.2857,
+      "macro_f1": 0.1361,
+      "mean_confidence": 0.1798
+    },
+    "artifact_path": "models/ticket_model_v2.joblib",
+    "vectorizer_path": null,
+    "is_active": false
+  }
+}
