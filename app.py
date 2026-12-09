@@ -27,6 +27,7 @@ import pandas as pd
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
+from app.models_router import router as models_router
 from app.predict_router import router as predict_router
 from app.review_router import router as review_router
 
@@ -44,6 +45,7 @@ app = FastAPI(
 )
 app.include_router(predict_router)
 app.include_router(review_router)
+app.include_router(models_router)
 
 
 def load_processed_tickets(

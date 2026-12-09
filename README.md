@@ -395,3 +395,74 @@ Extended **VJ Assist AI** from a prediction API into a reviewer-assisted system:
 ```
 
 Feedback records are stored locally at `data/feedback_log.csv`.
+
+---
+
+# Day 6: Human-in-the-Loop Review Queue, Model Versioning & Controlled Retraining
+
+## Solution Overview
+
+Extended **VJ Assist AI** with a safe operational learning workflow before production rollout:
+
+- **Human-in-the-Loop Review Queue (`utils/review_queue.py`, `data/review_queue/review_queue.json`):**
+  - `POST /predict` automatically queues any prediction with `confidence < 0.65` (`REVIEW_THRESHOLD`) into `data/review_queue/review_queue.json` with `status="pending"`.
+  - `sync_disputed_feedback()` (and `POST /review-queue/sync-feedback`) imports disputed Day 5 records from `data/feedback_log.csv` without creating duplicates.
+  - Support leads can **approve**, **reject**, or **defer** queued items with reviewer name, comment, corrected `suggested_label`, and UTC `reviewed_at` timestamp.
+- **Model Registry (`utils/model_registry.py`, `metadata/model_registry.json`):**
+  - Tracks versioned model entries (`version_id`, `training_time`, `dataset_version`, `metrics_summary`, `artifact_path`, `is_active`) and migrates legacy `reports/metrics_latest.json` metadata into `v1`.
+- **Controlled Retraining & Version Switching (`utils/retrain.py`, `app/models_router.py`):**
+  - Merges `data/processed_tickets.csv` with **approved** review items that have a corrected `suggested_label`, trains a fresh artifact (`models/ticket_model_v2.joblib`) without overwriting `v1`, evaluates both old and new models on a holdout split, and writes `reports/retraining_report_<timestamp>.json`.
+  - `POST /models/activate/{version_id}` switches the active model used by `POST /predict` and clears the in-memory cache.
+
+## Day 6 API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/review-queue` | List review queue items (optional `?status=pending&source=prediction`) |
+| `POST` | `/review-queue/sync-feedback` | Push disputed Day 5 feedback records into the review queue |
+| `POST` | `/review-queue/{ticket_id}/approve` | Approve item with `reviewer`, `suggested_label`, and optional `review_comment` |
+| `POST` | `/review-queue/{ticket_id}/reject` | Reject item with `reviewer` and optional `review_comment` |
+| `POST` | `/review-queue/{ticket_id}/defer` | Defer item for later review |
+| `GET` | `/models/versions` | List all registered model versions and show the active version |
+| `POST` | `/models/retrain` | Retrain on base dataset + approved items, save new `.joblib` & report |
+| `POST` | `/models/activate/{version_id}` | Switch active model version for inference |
+
+## Example Day 6 API Calls
+
+**1. List pending review items (`GET /review-queue?status=pending`)**
+```bash
+curl "http://127.0.0.1:8000/review-queue?status=pending"
+```
+
+**2. Approve a queued item (`POST /review-queue/{ticket_id}/approve`)**
+```bash
+curl -X POST "http://127.0.0.1:8000/review-queue/RQ-1001/approve" \
+  -H "Content-Type: application/json" \
+  -d "{\"reviewer\": \"Ananya\", \"suggested_label\": \"authentication\", \"review_comment\": \"Confirmed SSO issue\"}"
+```
+
+**3. Reject a queued item (`POST /review-queue/{ticket_id}/reject`)**
+```bash
+curl -X POST "http://127.0.0.1:8000/review-queue/RQ-1002/reject" \
+  -H "Content-Type: application/json" \
+  -d "{\"reviewer\": \"Ananya\", \"review_comment\": \"Duplicate test ticket\"}"
+```
+
+**4. Trigger controlled retraining (`POST /models/retrain`)**
+```bash
+curl -X POST "http://127.0.0.1:8000/models/retrain" \
+  -H "Content-Type: application/json" \
+  -d "{\"model_key\": \"multinomial_nb\", \"auto_activate\": false}"
+```
+
+**5. Inspect & activate model versions (`GET /models/versions`, `POST /models/activate/v2`)**
+```bash
+curl "http://127.0.0.1:8000/models/versions"
+curl -X POST "http://127.0.0.1:8000/models/activate/v2"
+```
+
+## Running Day 6 Tests
+
+```bash
+python -m pytest test_predict.py test_day5.py test_day6.py -v
+```

@@ -21,14 +21,18 @@ import numpy as np
 from preprocess import clean_text
 
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
-MODEL_PATH = ARTIFACTS_DIR / "trained_model.pkl"
-VECTORIZER_PATH = ARTIFACTS_DIR / "vectorizer.pkl"
-REVIEW_THRESHOLD = 0.60
+_DEFAULT_MODEL_PATH = ARTIFACTS_DIR / "trained_model.pkl"
+_DEFAULT_VECTORIZER_PATH = ARTIFACTS_DIR / "vectorizer.pkl"
+MODEL_PATH = _DEFAULT_MODEL_PATH
+VECTORIZER_PATH = _DEFAULT_VECTORIZER_PATH
+MODEL_REGISTRY_PATH = BASE_DIR / "metadata" / "model_registry.json"
+REVIEW_THRESHOLD = 0.65
 DEFAULT_CONFIDENCE_THRESHOLD = REVIEW_THRESHOLD
 DEFAULT_TOP_K_FEATURES = 5
 
 _CACHED_MODEL: Any | None = None
 _CACHED_VECTORIZER: Any | None = None
+_CACHED_VERSION_ID: str | None = None
 
 
 class ModelArtifactsNotFoundError(FileNotFoundError):
@@ -37,9 +41,27 @@ class ModelArtifactsNotFoundError(FileNotFoundError):
 
 def clear_artifact_cache() -> None:
     """Reset cached model and vectorizer (useful for tests or reloading)."""
-    global _CACHED_MODEL, _CACHED_VECTORIZER
+    global _CACHED_MODEL, _CACHED_VECTORIZER, _CACHED_VERSION_ID
     _CACHED_MODEL = None
     _CACHED_VECTORIZER = None
+    _CACHED_VERSION_ID = None
+
+
+def _resolve_active_artifact_paths() -> tuple[Path, Path | None, str | None]:
+    """Resolve model and vectorizer paths from the model registry if present."""
+    if MODEL_PATH != _DEFAULT_MODEL_PATH or VECTORIZER_PATH != _DEFAULT_VECTORIZER_PATH:
+        return Path(MODEL_PATH), Path(VECTORIZER_PATH), None
+
+    if MODEL_REGISTRY_PATH.exists() and MODEL_REGISTRY_PATH.stat().st_size > 0:
+        from utils.model_registry import get_active_model_entry, resolve_repo_path
+
+        entry = get_active_model_entry(registry_path=MODEL_REGISTRY_PATH)
+        m_path = resolve_repo_path(entry["artifact_path"])
+        vec_raw = entry.get("vectorizer_path")
+        v_path = resolve_repo_path(vec_raw) if vec_raw else None
+        return m_path, v_path, str(entry.get("version_id"))
+
+    return Path(MODEL_PATH), Path(VECTORIZER_PATH), "v1"
 
 
 def load_artifacts(
@@ -48,32 +70,62 @@ def load_artifacts(
     force_reload: bool = False,
 ) -> tuple[Any, Any]:
     """Load and cache the trained classifier and TF-IDF vectorizer."""
-    global _CACHED_MODEL, _CACHED_VECTORIZER
+    global _CACHED_MODEL, _CACHED_VECTORIZER, _CACHED_VERSION_ID
 
-    if not force_reload and _CACHED_MODEL is not None and _CACHED_VECTORIZER is not None:
-        return _CACHED_MODEL, _CACHED_VECTORIZER
+    use_registry = model_path is None and vectorizer_path is None
+    if use_registry:
+        m_path, v_path, active_version_id = _resolve_active_artifact_paths()
+        if (
+            not force_reload
+            and _CACHED_MODEL is not None
+            and _CACHED_VECTORIZER is not None
+            and _CACHED_VERSION_ID == active_version_id
+        ):
+            return _CACHED_MODEL, _CACHED_VECTORIZER
+    else:
+        m_path = Path(MODEL_PATH if model_path is None else model_path)
+        v_path = Path(VECTORIZER_PATH) if vectorizer_path is None else Path(vectorizer_path)
+        active_version_id = None
+        if not force_reload and _CACHED_MODEL is not None and _CACHED_VECTORIZER is not None:
+            return _CACHED_MODEL, _CACHED_VECTORIZER
 
-    m_path = Path(MODEL_PATH if model_path is None else model_path)
-    v_path = Path(VECTORIZER_PATH if vectorizer_path is None else vectorizer_path)
-
-    missing = [str(p) for p in (m_path, v_path) if not p.exists()]
-    if missing:
+    if not m_path.exists():
         raise ModelArtifactsNotFoundError(
-            "Model artifacts not found: "
-            + ", ".join(missing)
-            + ". Run 'python train_model.py' to train and generate artifacts."
+            f"Model artifacts not found: {m_path}. "
+            "Run 'python train_model.py' to train and generate artifacts."
         )
 
     try:
-        model = joblib.load(m_path)
-        vectorizer = joblib.load(v_path)
+        loaded_obj = joblib.load(m_path)
     except Exception as exc:
         raise ModelArtifactsNotFoundError(
             f"Failed to load model artifacts: {exc}"
         ) from exc
 
-    _CACHED_MODEL = model
-    _CACHED_VECTORIZER = vectorizer
+    if isinstance(loaded_obj, dict) and "model" in loaded_obj and "vectorizer" in loaded_obj:
+        model = loaded_obj["model"]
+        vectorizer = loaded_obj["vectorizer"]
+        if active_version_id is None and loaded_obj.get("version_id"):
+            active_version_id = str(loaded_obj["version_id"])
+    else:
+        if v_path is None or not v_path.exists():
+            raise ModelArtifactsNotFoundError(
+                f"Model artifacts not found: {v_path}. "
+                "Run 'python train_model.py' to train and generate artifacts."
+            )
+        try:
+            model = loaded_obj
+            vectorizer = joblib.load(v_path)
+        except Exception as exc:
+            raise ModelArtifactsNotFoundError(
+                f"Failed to load model artifacts: {exc}"
+            ) from exc
+
+    if use_registry:
+        _CACHED_MODEL = model
+        _CACHED_VECTORIZER = vectorizer
+        _CACHED_VERSION_ID = active_version_id
+
     return model, vectorizer
 
 
@@ -246,4 +298,5 @@ def predict_ticket_category(
         "explanation": explanation,
         "scores": scores,
         "cleaned_text": cleaned,
+        "model_version": _CACHED_VERSION_ID,
     }

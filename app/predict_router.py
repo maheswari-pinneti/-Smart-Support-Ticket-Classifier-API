@@ -10,6 +10,7 @@ from model.predict import (
     ModelArtifactsNotFoundError,
     predict_ticket_category,
 )
+from utils.review_queue import enqueue_review_item
 
 router = APIRouter(tags=["Prediction"])
 
@@ -29,6 +30,10 @@ class PredictRequest(BaseModel):
         description="Raw support ticket text (subject and/or description).",
         examples=["Unable to log in after SSO certificate update, getting 401 error."],
     )
+    ticket_id: str | None = Field(
+        default=None,
+        description="Optional ticket identifier used if queued for human review.",
+    )
 
 
 class PredictResponse(BaseModel):
@@ -46,6 +51,9 @@ class PredictResponse(BaseModel):
     explanation: str
     scores: dict[str, float] = Field(default_factory=dict)
     cleaned_text: str
+    model_version: str | None = None
+    queued_for_review: bool = False
+    review_ticket_id: str | None = None
 
 
 @router.post("/predict", response_model=PredictResponse)
@@ -58,4 +66,22 @@ def predict_ticket(payload: PredictRequest) -> PredictResponse:
     except ModelArtifactsNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    return PredictResponse(**result)
+    queued_for_review = False
+    review_ticket_id: str | None = None
+    if result.get("review_required"):
+        item, _ = enqueue_review_item(
+            text=payload.text,
+            predicted_category=result["predicted_label"],
+            confidence=result.get("confidence"),
+            source="prediction",
+            ticket_id=payload.ticket_id,
+            model_version=result.get("model_version"),
+        )
+        queued_for_review = True
+        review_ticket_id = item["ticket_id"]
+
+    return PredictResponse(
+        **result,
+        queued_for_review=queued_for_review,
+        review_ticket_id=review_ticket_id,
+    )

@@ -1,0 +1,41 @@
+{
+  "active_version": "v2",
+  "versions": [
+    {
+      "version_id": "v1",
+      "training_time": "2026-12-07T08:13:51.346690+00:00",
+      "dataset_version": "processed_tickets_v1",
+      "dataset_rows": 30,
+      "approved_feedback_used": 0,
+      "algorithm": "MultinomialNB(alpha=0.5)",
+      "metrics_summary": {
+        "accuracy": 0.25,
+        "macro_precision": 0.1111,
+        "macro_recall": 0.3333,
+        "macro_f1": 0.1587,
+        "mean_confidence": 0.1885
+      },
+      "artifact_path": "artifacts/trained_model.pkl",
+      "vectorizer_path": "artifacts/vectorizer.pkl",
+      "is_active": false
+    },
+    {
+      "version_id": "v2",
+      "training_time": "2026-12-09T09:03:43.592688+00:00",
+      "dataset_version": "processed_tickets+approved_v2",
+      "dataset_rows": 31,
+      "approved_feedback_used": 1,
+      "algorithm": "MultinomialNB(alpha=0.5)",
+      "metrics_summary": {
+        "accuracy": 0.25,
+        "macro_precision": 0.0952,
+        "macro_recall": 0.2857,
+        "macro_f1": 0.1361,
+        "mean_confidence": 0.1798
+      },
+      "artifact_path": "models/ticket_model_v2.joblib",
+      "vectorizer_path": null,
+      "is_active": true
+    }
+  ]
+}
