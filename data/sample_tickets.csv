@@ -1,0 +1,6 @@
+ticket_id,text,customer_name,product,priority
+DEMO-2001,"Unable to log into production portal after SSO SAML certificate renewal, getting 401 unauthorized error.",Aarav Sharma,VJ Cloud Portal,Critical
+DEMO-2002,"Duplicate GST charge appeared on our monthly renewal invoice INV-9042.",Priya Nair,VJ Billing Suite,High
+DEMO-2003,"Please reset MFA token for new finance analyst onboarding tomorrow morning.",Rohan Verma,VJ Identity,Medium
+DEMO-2004,"Export to PDF report crashes with 500 internal server error when date range exceeds 30 days.",Sneha Iyer,VJ Analytics,High
+DEMO-2005,"help please",Unknown,VJ Cloud Portal,Low

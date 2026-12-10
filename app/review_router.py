@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from app.logging_config import log_event
 from model.predict import ModelArtifactsNotFoundError
 from utils.analysis import render_dashboard_html, run_validation_analysis
 from utils.feedback import FEEDBACK_LOG_PATH, append_feedback, load_recent_feedback
@@ -23,6 +25,9 @@ router = APIRouter(tags=["Review & Analysis"])
 class FeedbackRequest(BaseModel):
     """Payload for logging reviewer feedback on a ticket prediction."""
 
+    ticket_id: str | None = Field(
+        default=None, description="Optional ticket identifier associated with this prediction."
+    )
     ticket_text: str = Field(..., min_length=1, description="Original ticket text.")
     predicted_label: str = Field(
         ..., min_length=1, description="Category predicted by the model."
@@ -35,6 +40,9 @@ class FeedbackRequest(BaseModel):
     )
     reviewer_notes: str | None = Field(
         default=None, description="Optional reviewer notes or context."
+    )
+    metadata: dict[str, Any] | None = Field(
+        default=None, description="Optional metadata associated with the ticket."
     )
 
 
@@ -49,6 +57,15 @@ class FeedbackResponse(BaseModel):
 @router.post("/feedback", response_model=FeedbackResponse, status_code=201)
 def log_feedback(payload: FeedbackRequest) -> FeedbackResponse:
     """Append a reviewer feedback record to ``data/feedback_log.csv``."""
+    clean_ticket_id: str | None = None
+    if payload.ticket_id is not None:
+        clean_ticket_id = payload.ticket_id.strip()
+        if not clean_ticket_id:
+            raise HTTPException(
+                status_code=400,
+                detail="ticket_id cannot be blank or whitespace-only when provided.",
+            )
+
     try:
         record = append_feedback(
             ticket_text=payload.ticket_text,
@@ -56,9 +73,28 @@ def log_feedback(payload: FeedbackRequest) -> FeedbackResponse:
             confidence=payload.confidence,
             corrected_label=payload.corrected_label,
             reviewer_notes=payload.reviewer_notes,
+            ticket_id=clean_ticket_id,
+            metadata=payload.metadata,
         )
     except ValueError as exc:
+        log_event(
+            "/feedback",
+            "feedback_logged",
+            "validation_error",
+            level=logging.WARNING,
+            ticket_id=clean_ticket_id,
+            detail=str(exc),
+        )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    log_event(
+        "/feedback",
+        "feedback_logged",
+        "success",
+        ticket_id=record.get("ticket_id"),
+        predicted_label=record.get("predicted_label"),
+        corrected_label=record.get("corrected_label") or None,
+    )
 
     return FeedbackResponse(
         status="logged",
@@ -119,19 +155,48 @@ def _apply_review_action(
     suggested_label: str | None = None,
 ) -> dict[str, Any]:
     """Shared handler for approve, reject, and defer review queue endpoints."""
+    clean_ticket_id = ticket_id.strip()
+    if not clean_ticket_id:
+        raise HTTPException(status_code=400, detail="ticket_id cannot be blank.")
+
     try:
         updated = update_review_status(
-            ticket_id=ticket_id,
+            ticket_id=clean_ticket_id,
             action=action,
             reviewer=reviewer,
             review_comment=review_comment,
             suggested_label=suggested_label,
         )
     except KeyError as exc:
+        log_event(
+            f"/review-queue/{clean_ticket_id}/{action}",
+            "review_decision",
+            "not_found",
+            level=logging.WARNING,
+            ticket_id=clean_ticket_id,
+            action=action,
+        )
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
+        log_event(
+            f"/review-queue/{clean_ticket_id}/{action}",
+            "review_decision",
+            "validation_error",
+            level=logging.WARNING,
+            ticket_id=clean_ticket_id,
+            action=action,
+            detail=str(exc),
+        )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    log_event(
+        f"/review-queue/{clean_ticket_id}/{action}",
+        "review_decision",
+        updated["status"],
+        ticket_id=clean_ticket_id,
+        reviewer=reviewer,
+        suggested_label=updated.get("suggested_label"),
+    )
     return {"status": updated["status"], "item": updated}
 
 

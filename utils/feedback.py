@@ -7,6 +7,8 @@ in ``data/feedback_log.csv`` for future model retraining.
 from __future__ import annotations
 
 import csv
+import json
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -16,11 +18,13 @@ FEEDBACK_LOG_PATH = BASE_DIR / "data" / "feedback_log.csv"
 
 FEEDBACK_COLUMNS: tuple[str, ...] = (
     "timestamp",
+    "ticket_id",
     "ticket_text",
     "predicted_label",
     "confidence",
     "corrected_label",
     "reviewer_notes",
+    "metadata",
 )
 
 
@@ -30,6 +34,8 @@ def append_feedback(
     confidence: float,
     corrected_label: str | None = None,
     reviewer_notes: str | None = None,
+    ticket_id: str | None = None,
+    metadata: dict[str, Any] | None = None,
     log_path: Path | str = FEEDBACK_LOG_PATH,
 ) -> dict[str, Any]:
     """Append a single reviewer feedback record to the CSV feedback store."""
@@ -40,21 +46,39 @@ def append_feedback(
     if not cleaned_predicted:
         raise ValueError("predicted_label cannot be empty.")
 
+    resolved_ticket_id = (
+        ticket_id.strip()
+        if ticket_id and ticket_id.strip()
+        else f"FB-{uuid.uuid4().hex[:8].upper()}"
+    )
+
     path = Path(log_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "ticket_id": resolved_ticket_id,
         "ticket_text": cleaned_ticket,
         "predicted_label": cleaned_predicted,
         "confidence": round(float(confidence), 4),
         "corrected_label": (corrected_label or "").strip(),
         "reviewer_notes": (reviewer_notes or "").strip(),
+        "metadata": json.dumps(metadata) if metadata else "",
     }
 
     write_header = not path.exists() or path.stat().st_size == 0
+    fieldnames: tuple[str, ...] | list[str] = FEEDBACK_COLUMNS
+    if not write_header:
+        with path.open("r", encoding="utf-8", newline="") as read_handle:
+            existing_reader = csv.reader(read_handle)
+            header = next(existing_reader, None)
+            if header:
+                fieldnames = header
+
     with path.open("a", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FEEDBACK_COLUMNS)
+        writer = csv.DictWriter(
+            handle, fieldnames=fieldnames, extrasaction="ignore"
+        )
         if write_header:
             writer.writeheader()
         writer.writerow(record)
