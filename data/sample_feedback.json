@@ -1,0 +1,26 @@
+[
+  {
+    "ticket_id": "DEMO-2001",
+    "ticket_text": "Unable to log into production portal after SSO SAML certificate renewal, getting 401 unauthorized error.",
+    "predicted_label": "authentication",
+    "confidence": 0.42,
+    "corrected_label": "authentication",
+    "reviewer_notes": "Confirmed SAML SSO authentication issue after cert rotation.",
+    "metadata": {
+      "product": "VJ Cloud Portal",
+      "priority": "Critical"
+    }
+  },
+  {
+    "ticket_id": "DEMO-2002",
+    "ticket_text": "Duplicate GST charge appeared on our monthly renewal invoice INV-9042.",
+    "predicted_label": "billing",
+    "confidence": 0.51,
+    "corrected_label": "billing",
+    "reviewer_notes": "Verified duplicate invoice charge; refund initiated.",
+    "metadata": {
+      "product": "VJ Billing Suite",
+      "priority": "High"
+    }
+  }
+]

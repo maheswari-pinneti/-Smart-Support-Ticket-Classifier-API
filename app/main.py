@@ -1,21 +1,30 @@
-"""VJ Assist AI API - Day 1 Foundation.
+"""VJ Assist AI API - Day 7 Production-Ready Integrated Service.
 
 FastAPI backend for Vijay Software Solutions Pvt Ltd's internal
 customer support ticket triage system.
 """
 
+from __future__ import annotations
+
+import logging
 from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from app.config import settings
+from app.logging_config import configure_logging, log_event
+from app.models_router import root_router as models_root_router
 from app.models_router import router as models_router
 from app.predict_router import router as predict_router
 from app.review_router import router as review_router
+from app.services.ticket_service import check_artifacts_available
+
+configure_logging()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_FILE = BASE_DIR / "data" / "tickets.csv"
+DATA_FILE = settings.tickets_csv
 
 REQUIRED_COLUMNS = {
     "ticket_id",
@@ -48,6 +57,9 @@ class HealthResponse(BaseModel):
     status: str
     message: str
     total_tickets: int
+    model_version: str | None = None
+    artifacts_available: bool = False
+    review_threshold: float = settings.review_threshold
 
 
 def load_tickets(csv_path: Path = DATA_FILE) -> pd.DataFrame:
@@ -66,34 +78,48 @@ def load_tickets(csv_path: Path = DATA_FILE) -> pd.DataFrame:
 tickets_df = load_tickets()
 
 app = FastAPI(
-    title="VJ Assist AI API",
+    title=settings.service_name,
     description=(
         "Internal AI-powered customer support ticket triage API for "
         "Vijay Software Solutions Pvt Ltd."
     ),
-    version="0.3.0",
+    version=settings.service_version,
 )
 app.include_router(predict_router)
 app.include_router(review_router)
 app.include_router(models_router)
+app.include_router(models_root_router)
 
 
 @app.get("/", tags=["Root"])
 def read_root() -> dict[str, str]:
     """Return basic service information."""
     return {
-        "service": "VJ Assist AI API",
+        "service": settings.service_name,
+        "version": settings.service_version,
         "message": "Welcome to VJ Assist AI. Visit /docs for interactive API documentation.",
     }
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 def health_check() -> HealthResponse:
-    """Confirm the service is running and report the number of loaded tickets."""
+    """Confirm the service is running and report model version and artifact status."""
+    artifacts_available, model_version, _ = check_artifacts_available()
+    status_str = "ok" if artifacts_available else "degraded"
+    log_event(
+        "/health",
+        "health_check",
+        status_str,
+        model_version=model_version,
+        artifacts_available=artifacts_available,
+    )
     return HealthResponse(
-        status="ok",
+        status=status_str,
         message="VJ Assist AI API is running",
         total_tickets=int(len(tickets_df)),
+        model_version=model_version,
+        artifacts_available=artifacts_available,
+        review_threshold=settings.review_threshold,
     )
 
 
@@ -106,10 +132,24 @@ def get_all_tickets() -> list[dict[str, str]]:
 @app.get("/tickets/{ticket_id}", response_model=Ticket, tags=["Tickets"])
 def get_ticket_by_id(ticket_id: str) -> dict[str, str]:
     """Return a single support ticket by its ticket_id."""
-    matched = tickets_df[tickets_df["ticket_id"] == ticket_id]
+    clean_id = ticket_id.strip()
+    if not clean_id:
+        raise HTTPException(
+            status_code=400,
+            detail="ticket_id cannot be blank or whitespace-only.",
+        )
+
+    matched = tickets_df[tickets_df["ticket_id"] == clean_id]
     if matched.empty:
+        log_event(
+            f"/tickets/{clean_id}",
+            "ticket_lookup",
+            "not_found",
+            level=logging.WARNING,
+            ticket_id=clean_id,
+        )
         raise HTTPException(
             status_code=404,
-            detail=f"Ticket with ID '{ticket_id}' was not found.",
+            detail=f"Ticket with ID '{clean_id}' was not found.",
         )
     return matched.iloc[0].to_dict()

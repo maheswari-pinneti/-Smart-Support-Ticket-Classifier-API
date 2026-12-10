@@ -110,5 +110,19 @@
     "model_version": "v2",
     "created_at": "2026-12-09T09:03:43.668847+00:00",
     "reviewed_at": null
+  },
+  {
+    "ticket_id": "SMOKE-001",
+    "text": "Unable to log in after SSO SAML certificate renewal, getting 401 unauthorized.",
+    "predicted_category": "bug",
+    "confidence": 0.1446,
+    "source": "prediction",
+    "suggested_label": null,
+    "status": "pending",
+    "reviewer": null,
+    "review_comment": null,
+    "model_version": "v2",
+    "created_at": "2026-12-10T11:07:51.386069+00:00",
+    "reviewed_at": null
   }
 ]
